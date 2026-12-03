@@ -12,7 +12,7 @@ pub fn abrir(ruta: &Path) -> Result<Vec<Producto>, String> {
     leer(&contenido)
 }
 
-fn leer(bytes: &[u8]) -> Result<Vec<Producto>, String> {
+pub(crate) fn leer(bytes: &[u8]) -> Result<Vec<Producto>, String> {
     let texto = match std::str::from_utf8(bytes) {
         Ok(texto) => Cow::Borrowed(texto.trim_start_matches('\u{feff}')),
         Err(_) => WINDOWS_1252.decode_without_bom_handling(bytes).0,

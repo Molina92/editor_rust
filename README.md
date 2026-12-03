@@ -1,8 +1,8 @@
 # Editor de balanzas
 
-Prototipo de escritorio para Windows. Abre un CSV de PLU de bServ en modo de solo
-lectura, ordena numéricamente por PLU y permite buscar por código, Item o descripción.
-No modifica archivos ni se conecta a balanzas.
+Prototipo de escritorio para Windows. Importa CSV de PLU de bServ como listas de
+precios independientes, ordena numéricamente por PLU y permite buscar por código,
+Item o descripción. No modifica los CSV originales ni se conecta a balanzas.
 
 ## Desarrollo
 
@@ -16,6 +16,13 @@ cargo test
 cargo run
 ```
 
-En **Productos → Abrir CSV** se puede abrir `../PLU_26-12-01.csv` para probar la
-interfaz con un listado real. El siguiente paso es edición directa por celdas y
-guardado local. La transmisión quedará separada de la edición.
+En **Importar / Exportar**, selecciona `../PLU_26-12-01.csv`, escribe un nombre
+y pulsa **Importar listado**. Cambia de catálogo desde **Lista de precios** en
+**Productos**: haz doble clic en una lista guardada para abrirla y usa **Salir
+del listado** para volver al selector. El editor guarda copias en
+`datos/listados` junto al ejecutable y recuerda cuál destacar en
+`datos/lista_activa.txt`, sin abrirlo automáticamente. Para respaldar o mover los
+listados, copia la carpeta `datos` completa.
+
+La tabla sigue siendo de solo lectura. La edición por celdas, la exportación
+desde la interfaz y la transmisión quedan para etapas posteriores.
