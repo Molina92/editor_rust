@@ -1,18 +1,12 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod catalogo;
+mod navegacion;
 
 use eframe::egui::{self, Align, Layout};
 use egui_extras::{Column, TableBuilder};
+use navegacion::Modulo;
 use std::path::PathBuf;
-
-#[derive(Default, PartialEq, Eq)]
-enum Modulo {
-    Balanzas,
-    #[default]
-    Productos,
-    Archivos,
-}
 
 #[derive(Default)]
 struct Editor {
@@ -140,49 +134,52 @@ impl Editor {
 
 impl eframe::App for Editor {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
-        egui::TopBottomPanel::top("modulos").show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.selectable_value(&mut self.modulo, Modulo::Balanzas, "Balanzas");
-                ui.selectable_value(&mut self.modulo, Modulo::Productos, "Productos");
-                ui.selectable_value(&mut self.modulo, Modulo::Archivos, "Importar / Exportar");
-            });
-        });
-        egui::CentralPanel::default().show(ctx, |ui| {
-            if let Some(error) = &self.error {
-                ui.colored_label(ui.visuals().error_fg_color, error);
-            }
-            match self.modulo {
-                Modulo::Balanzas => {
-                    ui.heading("Balanzas");
-                    ui.label(
-                        "Configuración y transmisión pendientes. Este prototipo no usa la red.",
-                    );
+        navegacion::mostrar(ctx, &mut self.modulo);
+        egui::CentralPanel::default()
+            .frame(
+                egui::Frame::new()
+                    .fill(navegacion::FONDO)
+                    .inner_margin(egui::Margin::same(24)),
+            )
+            .show(ctx, |ui| {
+                if let Some(error) = &self.error {
+                    ui.colored_label(ui.visuals().error_fg_color, error);
                 }
-                Modulo::Productos => self.mostrar_productos(ui),
-                Modulo::Archivos => {
-                    ui.heading("Importar / Exportar");
-                    ui.label(
+                match self.modulo {
+                    Modulo::Balanzas => {
+                        ui.heading("Balanzas");
+                        ui.label(
+                            "Configuración y transmisión pendientes. Este prototipo no usa la red.",
+                        );
+                    }
+                    Modulo::Productos => self.mostrar_productos(ui),
+                    Modulo::Archivos => {
+                        ui.heading("Importar / Exportar");
+                        ui.label(
                         "Por ahora puedes abrir un CSV para consultarlo sin modificar el archivo.",
                     );
-                    if ui.button("Abrir CSV…").clicked() {
-                        self.elegir_csv();
+                        if ui.button("Abrir CSV…").clicked() {
+                            self.elegir_csv();
+                        }
                     }
                 }
-            }
-        });
+            });
     }
 }
 
 fn main() -> eframe::Result {
     let opciones = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([920.0, 620.0])
-            .with_min_inner_size([620.0, 360.0]),
+            .with_inner_size([1080.0, 650.0])
+            .with_min_inner_size([890.0, 360.0]),
         ..Default::default()
     };
     eframe::run_native(
         "Editor de balanzas",
         opciones,
-        Box::new(|_| Ok(Box::new(Editor::default()))),
+        Box::new(|cc| {
+            cc.egui_ctx.set_visuals(egui::Visuals::dark());
+            Ok(Box::new(Editor::default()))
+        }),
     )
 }
