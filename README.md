@@ -24,5 +24,11 @@ del listado** para volver al selector. El editor guarda copias en
 `datos/lista_activa.txt`, sin abrirlo automáticamente. Para respaldar o mover los
 listados, copia la carpeta `datos` completa.
 
-La tabla sigue siendo de solo lectura. La edición por celdas, la exportación
-desde la interfaz y la transmisión quedan para etapas posteriores.
+Para editar, selecciona una celda y muévete con las flechas. Escribe directamente
+para reemplazar el valor; otra flecha confirma el cambio y mueve la selección.
+También puedes confirmar con **Enter** o **Tab**, o cancelar con **Esc**. Si
+entras con doble clic para corregir texto, izquierda y derecha mueven el cursor.
+En **Tipo de venta**, usa doble clic o **Espacio** y elige **Por peso** (`0`) o
+**Por unidad** (`1`, llamado «Por pieza» en bTwin). Los cambios confirmados
+se guardan solo en la copia local de la lista abierta; la exportación desde la
+interfaz y la transmisión siguen pendientes.

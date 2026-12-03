@@ -1,4 +1,4 @@
-use crate::catalogo::{self, Producto};
+use crate::catalogo::{self, Campo, Producto};
 use std::{
     fs,
     io::{self, Write},
@@ -54,6 +54,25 @@ impl Listados {
     pub(crate) fn abrir(&self, nombre: &str) -> Result<Vec<Producto>, String> {
         let nombre = nombre_listado(nombre)?;
         catalogo::abrir(&self.carpeta().join(format!("{nombre}.csv")))
+    }
+
+    pub(crate) fn editar_producto(
+        &self,
+        nombre: &str,
+        original: &Producto,
+        campo: Campo,
+        valor: &str,
+    ) -> Result<Vec<Producto>, String> {
+        let nombre = nombre_listado(nombre)?;
+        let ruta = self.carpeta().join(format!("{nombre}.csv"));
+        let anterior = fs::read(&ruta).map_err(|e| format!("No se pudo leer el listado: {e}"))?;
+        let cambio = catalogo::editar(&anterior, original, campo, valor)?;
+        let productos = catalogo::leer(&cambio)?;
+        if anterior != cambio {
+            guardar(&ruta, &cambio, true)
+                .map_err(|e| format!("No se pudo guardar el cambio: {e}"))?;
+        }
+        Ok(productos)
     }
 
     pub(crate) fn importar(&self, origen: &Path, nombre: &str) -> Result<String, String> {
@@ -205,6 +224,27 @@ mod pruebas {
         fs::write(&origen, csv(2000)).unwrap();
         assert!(listas.importar(&origen, "principal").is_err());
         assert_eq!(&listas.abrir("Principal").unwrap()[0].campos[3], "1000");
+    }
+
+    #[test]
+    fn editar_un_precio_no_modifica_el_origen_ni_otra_lista() {
+        let dir = tempfile::tempdir().unwrap();
+        let origen = dir.path().join("origen.csv");
+        let listas = Listados {
+            datos: dir.path().join("datos"),
+        };
+        let csv_original = csv(1000);
+        fs::write(&origen, &csv_original).unwrap();
+        listas.importar(&origen, "Principal").unwrap();
+        listas.importar(&origen, "Sucursal").unwrap();
+        let productos = listas.abrir("Principal").unwrap();
+        listas
+            .editar_producto("Principal", &productos[0], Campo::Precio, "2200")
+            .unwrap();
+
+        assert_eq!(&listas.abrir("Principal").unwrap()[0].campos[3], "2200");
+        assert_eq!(&listas.abrir("Sucursal").unwrap()[0].campos[3], "1000");
+        assert_eq!(fs::read_to_string(origen).unwrap(), csv_original);
     }
 
     #[test]

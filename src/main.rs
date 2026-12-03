@@ -1,11 +1,12 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod catalogo;
+mod grilla;
 mod listados;
 mod navegacion;
 
 use eframe::egui::{self, Align, Layout};
-use egui_extras::{Column, TableBuilder};
+use grilla::Grilla;
 use listados::Listados;
 use navegacion::Modulo;
 use std::path::PathBuf;
@@ -20,6 +21,7 @@ struct Editor {
     csv_para_importar: Option<PathBuf>,
     nombre_nuevo: String,
     productos: Vec<catalogo::Producto>,
+    grilla: Grilla,
     busqueda: String,
     descendente: bool,
     error: Option<String>,
@@ -66,6 +68,7 @@ impl Editor {
                 self.seleccionada = Some(nombre.clone());
                 self.activa = Some(nombre);
                 self.productos = productos;
+                self.grilla = Grilla::default();
                 self.busqueda.clear();
                 self.error = aviso;
             }
@@ -76,6 +79,7 @@ impl Editor {
     fn salir_del_listado(&mut self) {
         self.activa = None;
         self.productos.clear();
+        self.grilla = Grilla::default();
         self.busqueda.clear();
         self.error = None;
     }
@@ -243,53 +247,26 @@ impl Editor {
             visibles.reverse();
         }
         ui.label(format!(
-            "Mostrando {} de {} registros · Solo lectura",
+            "Mostrando {} de {} registros",
             visibles.len(),
             self.productos.len()
         ));
-        let mut invertir = false;
-        TableBuilder::new(ui)
-            .striped(true)
-            .cell_layout(Layout::left_to_right(Align::Center))
-            .column(Column::initial(90.0))
-            .column(Column::initial(155.0))
-            .column(Column::remainder().at_least(145.0))
-            .column(Column::initial(100.0))
-            .column(Column::initial(110.0))
-            .resizable(true)
-            .header(26.0, |mut cabecera| {
-                cabecera.col(|ui| {
-                    let titulo = if self.descendente {
-                        "PLU ↓"
-                    } else {
-                        "PLU ↑"
-                    };
-                    invertir = ui.button(titulo).clicked();
-                });
-                for titulo in ["N.º Item", "Descripción", "Precio", "Tipo de precio"] {
-                    cabecera.col(|ui| {
-                        ui.strong(titulo);
-                    });
+        ui.label("Flechas para moverte · Escribe para editar · Espacio o doble clic para el tipo");
+        if let Some(cambio) = self.grilla.mostrar(ui, &visibles, &mut self.descendente)
+            && let Some(biblioteca) = &self.biblioteca
+            && let Some(producto) = self.productos.iter().find(|p| p.fila == cambio.celda.fila)
+        {
+            match biblioteca.editar_producto(nombre, producto, cambio.celda.campo, &cambio.valor) {
+                Ok(productos) => {
+                    self.productos = productos;
+                    self.error = None;
+                    self.grilla.guardado(ui, cambio.destino);
                 }
-            })
-            .body(|cuerpo| {
-                cuerpo.rows(23.0, visibles.len(), |mut fila| {
-                    let p = visibles[fila.index()];
-                    for indice in [0, 1, 2, 3, 11] {
-                        fila.col(|ui| {
-                            let texto = match (indice, &p.campos[indice]) {
-                                (11, "0") => "Por peso",
-                                (11, "1") => "Por pieza",
-                                (_, valor) => valor,
-                            };
-                            ui.label(texto);
-                        });
-                    }
-                });
-            });
-        if invertir {
-            self.descendente = !self.descendente;
-            ui.ctx().request_repaint();
+                Err(error) => {
+                    self.error = Some(error);
+                    self.grilla.conservar_borrador(ui);
+                }
+            }
         }
     }
 }
